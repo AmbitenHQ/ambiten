@@ -1,5 +1,8 @@
 import { ObjectId } from "mongodb";
 import { Document } from "./document";
+import { TenantRefType, createTenantRef, isTenantRef } from '../lib-core/model/relationship';
+export type { TenantId, TenantReference, Relationship } from '../lib-core/model/relationship';
+export { createTenantRef, isTenantRef } from '../lib-core/model/relationship';
 
 
 /**
@@ -133,13 +136,20 @@ export type SchemaDefinition<
   >
 >;
 
+
 /**
- * MongoDB schema types.
+ * BSON ID constructor and an Ambiten tenant-reference descriptor.
+ * Note: a schema validator must explicitly recognize TenantRefType before
+ * `type: SchemaType.Types.TenantRef` can be used for field validation.
  */
 export const SchemaType = {
-  Types: { ObjectId },
+  Types: {
+    ObjectId,
+    TenantRef: TenantRefType,
+  },
+  createTenantRef,
+  isTenantRef,
 } as const;
-
 
 
 

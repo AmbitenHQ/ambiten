@@ -1,6 +1,7 @@
 import { Collection } from "mongodb";
 import { AmbitenSchema } from "../lib-core/schema/ambitenSchema";
-import { Document, Relationship, SchemaDefinition } from "../types";
+import { Document, SchemaDefinition } from "../types";
+import type { Relationship } from '../lib-core/model/relationship';
 
 
 
@@ -166,23 +167,23 @@ describe('schema', () => {
 		it('should add a relationship with valid reference and local field', () => {
 			// Arrange
 			class TestClass {
-				relationships: Array<{ ref: string, localField: string }> = [];
+				relationships: Array<{ refOrRelationship: string, localField: string }> = [];
 
-				addRelationship(ref: string, localField: keyof TestClass) {
-					this.relationships.push({ ref, localField });
+				addRelationship(refOrRelationship: string, localField: keyof TestClass) {
+					this.relationships.push({ refOrRelationship, localField });
 				}
 			}
 
 			const testInstance = new TestClass();
-			const ref = 'User';
+			const refOrRelationship = 'User';
 			const localField = 'userId' as keyof TestClass;
 
 			// Act
-			testInstance.addRelationship(ref, localField);
+			testInstance.addRelationship(refOrRelationship, localField);
 
 			// Assert
 			expect(testInstance.relationships.length).toBe(1);
-			expect(testInstance.relationships[0]).toEqual({ ref: 'User', localField: 'userId' });
+			expect(testInstance.relationships[0]).toEqual({ refOrRelationship: 'User', localField: 'userId' });
 		});
 
 		it('should add a new relationship to the relationships array', () => {
@@ -193,34 +194,38 @@ describe('schema', () => {
 			};
 
 			// Act
-			testClass.addRelationship('ref', 'localField');
+			testClass.addRelationship('refOrRelationship', 'localField');
 
 			// Assert
 			expect(testClass.relationships).toHaveLength(1);
-			expect(testClass.relationships[0]).toEqual({ ref: 'ref', localField: 'localField' });
+			expect(testClass.relationships[0]).toEqual({
+				ref: 'refOrRelationship',
+				localField: 'localField',
+				scope: 'same-tenant'
+			});
 		});
 	});
 
 	it('should add a relationship even with an empty string as reference', () => {
 		// Arrange
 		class TestClass {
-			relationships: Array<{ ref: string, localField: string }> = [];
+			relationships: Array<{ refOrRelationship: string, localField: string }> = [];
 
-			addRelationship(ref: string, localField: keyof TestClass) {
-				this.relationships.push({ ref, localField });
+			addRelationship(refOrRelationship: string, localField: keyof TestClass) {
+				this.relationships.push({ refOrRelationship, localField });
 			}
 		}
 
 		const testInstance = new TestClass();
-		const ref = '';
+		const refOrRelationship = '';
 		const localField = 'userId' as keyof TestClass;
 
 		// Act
-		testInstance.addRelationship(ref, localField);
+		testInstance.addRelationship(refOrRelationship, localField);
 
 		// Assert
 		expect(testInstance.relationships.length).toBe(1);
-		expect(testInstance.relationships[0]).toEqual({ ref: '', localField: 'userId' });
+		expect(testInstance.relationships[0]).toEqual({ refOrRelationship: '', localField: 'userId' });
 	});
 
 	describe('getRelationships', () => {

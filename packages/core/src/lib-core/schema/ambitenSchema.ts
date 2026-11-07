@@ -3,7 +3,6 @@ import type { Collection, OptionalUnlessRequiredId } from 'mongodb';
 import type {
   SchemaDefinition,
   Document,
-  Relationship,
   GCConfig
 } from '../../types';
 
@@ -22,7 +21,7 @@ import {
   hasRuntimeDirective,
   resolveSchemaRuntimeDefault
 } from '../schema/schema-runtime-default';
-
+import type { Relationship } from '../model/relationship'
 
 type MiddlewareStore<T extends Document> = {
   pre: Partial<Record<AmbitenMiddlewareOperation,
@@ -42,90 +41,6 @@ const FIELD_TYPE_ALIASES = {
 
 type FieldTypeAlias = keyof typeof FIELD_TYPE_ALIASES;
 
-// function normalizeFieldType(
-//   field: string,
-//   type: unknown
-// ): Function {
-//   /*
-//    * Preserve executable programmatic constructors.
-//    *
-//    * This also allows existing custom constructor-based
-//    * definitions to continue through registration.
-//    */
-//   if (typeof type === 'function') {
-//     return type;
-//   }
-
-//   /*
-//    * JSON-compatible descriptors.
-//    */
-//   if (
-//     typeof type === 'string' &&
-//     Object.prototype.hasOwnProperty.call(
-//       FIELD_TYPE_ALIASES,
-//       type
-//     )
-//   ) {
-//     return FIELD_TYPE_ALIASES[type as FieldTypeAlias];
-//   }
-
-//   throw new Error(
-//     `Invalid schema type for field "${field}": ` +
-//     `${String(type)}. ` +
-//     'Expected a supported constructor or one of: ' +
-//     Object.keys(FIELD_TYPE_ALIASES).join(', ')
-//   );
-// }
-
-// function normalizeSchemaDefinition<T extends Document>(
-//   schemaDefinition: SchemaDefinition<T>
-// ): SchemaDefinition<T> {
-//   if (
-//     schemaDefinition === null ||
-//     typeof schemaDefinition !== 'object' ||
-//     Array.isArray(schemaDefinition)
-//   ) {
-//     throw new Error('Schema definition must be an object.');
-//   }
-
-//   const entries = Object.entries(schemaDefinition).map(
-//     ([field, rawOptions]) => {
-//       if (
-//         rawOptions === null ||
-//         typeof rawOptions !== 'object' ||
-//         Array.isArray(rawOptions)
-//       ) {
-//         throw new Error(
-//           `Schema field "${field}" must have an options object.`
-//         );
-//       }
-
-//       const options = { ...rawOptions } as Record<string, unknown>;
-
-//       if (
-//         options.required !== undefined &&
-//         typeof options.required !== 'boolean'
-//       ) {
-//         throw new Error(
-//           `Schema field "${field}" has an invalid required flag.`
-//         );
-//       }
-
-//       if (
-//         Object.prototype.hasOwnProperty.call(options, 'type') &&
-//         options.type !== undefined
-//       ) {
-//         options.type = normalizeFieldType(field, options.type);
-//       }
-
-//       return [field, options] as const;
-
-//     }
-//   );
-
-//   return Object.fromEntries(entries) as SchemaDefinition<T>;
-
-// }
 
 /**
  * The AmbitenSchema class allows you to define a schema for MongoDB documents.
@@ -145,7 +60,7 @@ export class AmbitenSchema<T extends Document> {
   private validators: {
     [key: string]: (value: any, doc?: OptionalUnlessRequiredId<T>) => boolean | Promise<boolean>;
   } = {};
-  private relationships: Relationship[] = [];
+  private relationships: Relationship<T>[] = [];
   private gcConfig?: GCConfig;
 
   private middleware: MiddlewareStore<T> = {
@@ -447,15 +362,35 @@ export class AmbitenSchema<T extends Document> {
   /**
    * Adds a relationship to the schema.
    */
-  addRelationship(ref: string, localField: keyof T): void {
-    this.relationships.push({ ref, localField });
+  addRelationship(
+    refOrRelationship: string | Relationship<T>,
+    localField?: keyof T
+  ): void {
+    if (typeof refOrRelationship === 'string') {
+      if (localField === undefined) {
+        throw new Error('localField is required.');
+      }
+
+      this.relationships.push({
+        ref: refOrRelationship,
+        localField,
+        scope: 'same-tenant'
+      });
+
+      return;
+    }
+
+    this.relationships.push({
+      ...refOrRelationship,
+      scope: refOrRelationship.scope ?? 'same-tenant'
+    });
   }
 
   /**
    * Retrieves all relationships defined in the schema.
    */
-  getRelationships(): Relationship[] {
-    return this.relationships;
+  getRelationships(): Relationship<T>[] {
+    return [...this.relationships];
   }
 
   /**

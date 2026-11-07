@@ -61,8 +61,16 @@ export {
 } from './lib-core/ambitenClient';
 export {
 	AmbitenModel,
-	Model
+	Model,
+	isReferenceId,
+	isTenantRef,
 } from './lib-core/model';
+export type {
+	CrossTenantRelationshipRequest,
+	TenantReference,
+	TenantId,
+	CrossTenantRelationshipAuthorizer,
+} from './lib-core/model/relationship';
 export {
 	AmbitenSchema,
 	Schema
@@ -111,7 +119,7 @@ export type { SoftDeletableDocument, SoftDeleteOptions } from './plugins/softDel
 export type { ErrorType } from './utils/error/errorTypes';
 export type { GCOptions } from './gc/ambitenGC';
 export type { GarbageCollectorScheduleOptions } from './gc/gcCron.node';
-
+export { SchemaType } from "./types"
 export type {
 	AmbitenRuntime,
 	BootstrapClient,
@@ -126,7 +134,6 @@ export type {
 	AmbitenGraphQLContext,
 	QueryOptions,
 	AmbitenContextState,
-	SchemaType,
 	Document,
 	AmbitenMiddlewareHandler,
 	AmbitenCacheStats,

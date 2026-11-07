@@ -38,23 +38,6 @@ export type BootstrapModelOptions<
   "schema" | "provider"
 >;
 
-
-/**
- * Represents a relationship between collections in MongoDB.
- * @template T - The type of the document in the collection.
- */
-export interface Relationship<T = any> {
-  /**
-   * The name of the referenced collection.
-   */
-  ref: string;
-
-  /**
-   * The field in the current document that holds the reference.
-   */
-  localField: keyof T;
-};
-
 export interface QueryCacheOptions {
   enabled?: boolean;
   ttl?: number;
