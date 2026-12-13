@@ -98,6 +98,27 @@ module.exports = defineConfig([
       }
     }
   },
+  
+  // Core tests use CommonJS and Jest.
+  {
+    files: [
+      "packages/core/src/**/__test__/**/*.{ts,tsx,js,jsx}",
+      "packages/core/src/**/__tests__/**/*.{ts,tsx,js,jsx}",
+      "packages/core/src/**/*.test.{ts,tsx,js,jsx}"
+    ],
+    languageOptions: {
+      sourceType: "commonjs",
+      globals: {
+        ...globals.node,
+        ...globals.es2023
+      }
+    },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+      "@typescript-eslint/no-unused-expressions": "off",
+      "@typescript-eslint/no-this-alias": "off"
+    }
+  },
 
   // Logger is authored as CommonJS JavaScript.
   {
