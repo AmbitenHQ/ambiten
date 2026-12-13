@@ -1,5 +1,12 @@
 # @ambiten/adapter-runtime
 
+## 3.0.0
+
+### Patch Changes
+
+- Updated dependencies [7f1c5d5]
+  - @ambiten/core@1.4.0
+
 ## 2.0.0
 
 ### Package compatibility
