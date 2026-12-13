@@ -1,7 +1,7 @@
 /**
  * @author Emmanuel Nodolomwanyi - Ambiten Team
  * @package - @ambiten/core
- * @version 1.2.4
+ * @version 1.3.0
  */
 
 import { AmbitenClient } from './lib-core';
@@ -11,7 +11,7 @@ import { AmbitenClient } from './lib-core';
  * This module provides core functionalities for Ambiten in a browser environment.
  * It includes database operations, configuration, and more.
  * @module Ambiten Core Browser Module
- * @version 1.2.4
+ * @version 1.3.0
  */
 
 const isCjs =

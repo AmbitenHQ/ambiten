@@ -22,6 +22,7 @@ import { measureQuery } from "../instrumentation";
 import { debugLog } from "../debug";
 import { MultiTenantManager } from "../tanancy";
 import { registerMockTenant } from "./mock-helpers/mockMultitenant";
+import { authorizeRelationshipLookup } from "../lib-core/model";
 
 type UserDoc = Document & {
   _id?: any;
@@ -167,7 +168,246 @@ describe('AmbitenModel', () => {
   afterEach(async () => {
     MultiTenantManager.clearTenants();
     jest.clearAllMocks();
-    // await bufferedTransporter.stop();
+  });
+
+
+  describe('registration refinements', () => {
+    it('should retain the modelKey supplied during registration', async () => {
+      await model.registerModel({
+        collectionName,
+        schema: new AmbitenSchema<UserDoc>({} as Record<string, any>),
+        modelKey: 'User',
+      });
+
+      expect((model as any)._modelKey).toBe('User');
+    });
+
+    it('should retain the relationshipAuthorizer supplied during registration', async () => {
+      const relationshipAuthorizer = jest.fn().mockResolvedValue(true);
+
+      await model.registerModel({
+        collectionName,
+        schema: new AmbitenSchema<UserDoc>({} as Record<string, any>),
+        relationshipAuthorizer,
+      });
+
+      expect((model as any)._relationshipAuthorizer)
+        .toBe(relationshipAuthorizer);
+    });
+
+    it('should retain the tenantIsolation policy supplied during registration', async () => {
+      const tenantIsolation = {
+        mode: 'collection' as const,
+        database: 'test-db',
+        collections: {
+          'tenant-test': 'users_tenant_test',
+          'tenant-other': 'users_tenant_other',
+        },
+      };
+
+      await model.registerModel({
+        collectionName,
+        schema: new AmbitenSchema<UserDoc>({} as Record<string, any>),
+        tenantIsolation,
+      });
+
+      const registeredPolicy = (model as any)._tenantIsolation;
+
+      expect(registeredPolicy).toEqual(tenantIsolation);
+
+      // Registration should retain its own immutable collection mapping.
+      expect(registeredPolicy.collections)
+        .not.toBe(tenantIsolation.collections);
+
+      expect(Object.isFrozen(registeredPolicy.collections)).toBe(true);
+    });
+
+    it('should preserve existing registration behaviour when optional refinements are omitted', async () => {
+      await model.registerModel({
+        collectionName,
+        schema: new AmbitenSchema<UserDoc>({} as Record<string, any>),
+      });
+
+      expect((model as any)._modelKey).toBeUndefined();
+      expect((model as any)._relationshipAuthorizer).toBeUndefined();
+      expect((model as any)._tenantIsolation).toBeUndefined();
+    });
+  });
+
+
+  it('should use the registered relationshipAuthorizer for cross-tenant authorization', async () => {
+    const relationshipAuthorizer = jest.fn().mockResolvedValue(true);
+
+    await model.registerModel({
+      collectionName,
+      schema: new AmbitenSchema<UserDoc>({} as Record<string, any>),
+      relationshipAuthorizer,
+    });
+
+    const registeredAuthorizer = (model as any)._relationshipAuthorizer;
+
+    const reference = {
+      tenantId: 'tenant-other',
+      documentId: 'user-456',
+    };
+
+    const result = await authorizeRelationshipLookup(
+      reference,
+      {
+        ref: 'users',
+        localField: 'ownerId',
+        scope: 'cross-tenant',
+      },
+      'tenant-test',
+      registeredAuthorizer
+    );
+
+    expect(relationshipAuthorizer).toHaveBeenCalledWith({
+      operation: 'read',
+      sourceTenantId: 'tenant-test',
+      targetTenantId: 'tenant-other',
+      documentId: 'user-456',
+      ref: 'users',
+      localField: 'ownerId',
+    });
+
+    expect(result).toEqual({
+      targetTenantId: 'tenant-other',
+      documentId: 'user-456',
+    });
+  });
+
+  describe('relationship planning refinements', () => {
+    const relationship = {
+      ref: 'SupplierQuote',
+      localField: 'supplierQuote',
+      scope: 'cross-tenant' as const,
+    };
+
+    const crossTenantReference = {
+      tenantId: 'tenant-other',
+      documentId: 'quote-123',
+    };
+
+    const tenantIsolation = {
+      mode: 'collection' as const,
+      database: 'test-db',
+      collections: {
+        'tenant-test': 'supplier_quotes_test',
+        'tenant-other': 'supplier_quotes_other',
+      },
+    };
+
+    let relatedModel: AmbitenModel<any>;
+    let relationshipAuthorizer: jest.Mock;
+
+    beforeEach(async () => {
+      relationshipAuthorizer = jest.fn().mockResolvedValue(true);
+
+      // The source model owns the relationship authorizer.
+      await model.registerModel({
+        collectionName,
+        schema: new AmbitenSchema<UserDoc>({} as Record<string, any>),
+        relationshipAuthorizer,
+        tenantIsolation,
+      });
+
+      relatedModel = new AmbitenModel<any>({
+        collectionName: 'supplier_quotes',
+        schema: new AmbitenSchema<any>({} as Record<string, any>),
+        provider: mockProvider,
+      });
+
+      await relatedModel.registerModel({
+        collectionName: 'supplier_quotes',
+        schema: new AmbitenSchema<any>({} as Record<string, any>),
+        modelKey: 'SupplierQuote',
+        tenantIsolation,
+      });
+
+      jest
+        .spyOn(model as any, 'getRelationshipDefinition')
+        .mockReturnValue(relationship);
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('should resolve the target relationship using its registered modelKey', async () => {
+      // The model identity intentionally differs from its collection name.
+      expect((relatedModel as any)._modelKey).toBe('SupplierQuote');
+      expect((relatedModel as any)._collectionName).toBe('supplier_quotes');
+
+      const result = await runWithTestContext(() =>
+        (model as any).planRelatedReferences(
+          [crossTenantReference],
+          'supplierQuote',
+          relatedModel,
+          { supplierQuote: crossTenantReference } as any
+        )
+      );
+
+      expect(result).toHaveLength(1);
+
+      expect(relationshipAuthorizer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          operation: 'read',
+          sourceTenantId: 'tenant-test',
+          targetTenantId: 'tenant-other',
+          documentId: 'quote-123',
+          ref: 'SupplierQuote',
+          localField: 'supplierQuote',
+        })
+      );
+    });
+
+    it('should reject a relationship whose ref does not match the target modelKey', async () => {
+      jest
+        .spyOn(model as any, 'getRelationshipDefinition')
+        .mockReturnValue({
+          ...relationship,
+          ref: 'AnotherModel',
+        });
+
+      await expect(
+        runWithTestContext(() =>
+          (model as any).planRelatedReferences(
+            [crossTenantReference],
+            'supplierQuote',
+            relatedModel,
+            { supplierQuote: crossTenantReference } as any
+          )
+        )
+      ).rejects.toThrow();
+
+      // Namespace validation must happen before authorization.
+      expect(relationshipAuthorizer).not.toHaveBeenCalled();
+    });
+
+    it('should reject cross-tenant planning when the source model authorizer denies access', async () => {
+      relationshipAuthorizer.mockResolvedValue(false);
+
+      await expect(
+        runWithTestContext(() =>
+          (model as any).planRelatedReferences(
+            [crossTenantReference],
+            'supplierQuote',
+            relatedModel,
+            { supplierQuote: crossTenantReference } as any
+          )
+        )
+      ).rejects.toThrow();
+
+      expect(relationshipAuthorizer).toHaveBeenCalledTimes(1);
+      expect(relationshipAuthorizer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sourceTenantId: 'tenant-test',
+          targetTenantId: 'tenant-other',
+          documentId: 'quote-123',
+        })
+      );
+    });
   });
 
   describe('create', () => {

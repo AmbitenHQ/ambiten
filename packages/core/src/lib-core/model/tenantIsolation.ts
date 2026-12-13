@@ -37,14 +37,34 @@ export function assertTenantNamespace(
     typeof collectionName !== 'string' || !collectionName.trim()) {
     throw new TenantIsolationError('Resolved database and collection names must be nonempty.');
   }
+
   if (policy.mode === 'database') {
     const expected = Object.prototype.hasOwnProperty.call(policy.databases, tenantId)
       ? policy.databases[tenantId] : undefined;
+
+    if (policy.mode === "database") {
+      const expected = Object.prototype.hasOwnProperty.call(
+        policy.databases,
+        tenantId
+      )
+        ? policy.databases[tenantId]
+        : undefined;
+
+      if (!expected || dbName !== expected) {
+        throw new TenantIsolationError(
+          `Tenant "${tenantId}" is not permitted to access database "${dbName}".`
+        );
+      }
+
+      return;
+    }
+
     if (!expected || dbName !== expected) {
       throw new TenantIsolationError(`Tenant "${tenantId}" is not permitted to access database "${dbName}".`);
     }
     return;
   }
+
   const expectedCollection = Object.prototype.hasOwnProperty.call(policy.collections, tenantId)
     ? policy.collections[tenantId] : undefined;
   if (!expectedCollection || dbName !== policy.database || collectionName !== expectedCollection) {

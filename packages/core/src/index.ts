@@ -1,7 +1,7 @@
 /**
  * @author Emmanuel Nodolomwanyi - Ambiten Team
  * @package - @Ambiten/core
- * @version 1.2.4
+ * @version 1.3.0
  */
 
 import { RedisService } from './redis-manager';
@@ -11,7 +11,7 @@ import { RedisService } from './redis-manager';
  * This library provides core functionalities for Ambiten, ORM/ODM solution
  * for MongoDB in Node.js and Browser environments.
  * @module Ambiten Core Library
- * @version 1.2.4
+ * @version 1.3.0
  */
 
 const isCjs =

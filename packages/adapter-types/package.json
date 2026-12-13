@@ -34,7 +34,12 @@
     "postbuild:esm": "node scripts/add-esm-type.js"
   },
   "keywords": [],
-  "author": "",
+  "author": "Emmanuel Nodolomwanyi",
+  "maintainers": [
+    {
+      "name": "Emmanuel Nodolomwanyi"
+    }
+  ],
   "license": "ISC",
   "repository": {
     "type": "git",

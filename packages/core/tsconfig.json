@@ -23,7 +23,7 @@
     "src/**/*.ts",
     "src/**/*.json",
     "assets"
-  ],
+, "src/__test__/model.populate.test.js", "src/__test__/relationship.test.cjs", "src/__test__/model.syntax.test.cjs"  ],
   "exclude": [
     "node_modules",
     "dist",
