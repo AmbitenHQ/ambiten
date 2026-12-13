@@ -1,5 +1,11 @@
 # @ambiten/adapter-graphql
 
+## 2.0.3
+
+### Patch Changes
+
+- @ambiten/adapter-runtime@3.0.0
+
 ## 2.0.2
 
 ### Patch Changes
