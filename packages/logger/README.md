@@ -3,9 +3,9 @@
   <img
     src="https://raw.githubusercontent.com/AmbitenHQ/ambiten/main/assets/ambiten-mark-192x192.png"
     width="56"
-    alt="Ambiten"
-  />  
-</p> <h2> @ambiten/logger</h2>
+    alt="Ambiten"/>  
+</p> 
+<h2> @ambiten/logger</h2>
 </div> 
 
 <p align="center">

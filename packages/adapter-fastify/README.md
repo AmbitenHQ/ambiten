@@ -1,11 +1,10 @@
 <div style="display: flex; align-items: center;">
 <p >
-  <img
-    src="https://raw.githubusercontent.com/AmbitenHQ/ambiten/main/assets/ambiten-mark-192x192.png"
+  <img src="https://raw.githubusercontent.com/AmbitenHQ/ambiten/main/assets/ambiten-mark-192x192.png"
     width="56"
-    alt="Ambiten"
-  />  
-</p> <h2> @ambiten/adapter-fastify</h2>
+    alt="Ambiten"/>  
+</p> 
+<h2> @ambiten/adapter-fastify</h2>
 </div>  
 
 <p align="center"> <strong>Fastify integration for the Ambiten runtime.</strong>
